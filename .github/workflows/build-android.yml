@@ -16,7 +16,7 @@ jobs:
       - run: pip install scons
       - name: Build Android arm64
         run: |
-          unset ANDROID_HOME =""
+          unset ANDROID_HOME = ""
           scons platform=android arch=arm64 target=template_debug -j4
           scons platform=android arch=arm64 target=template_release -j4
       - uses: actions/upload-artifact@v4
