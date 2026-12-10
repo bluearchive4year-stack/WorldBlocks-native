@@ -1,4 +1,4 @@
-hername: Build native
+name: Build native
 on: workflow_dispatch
 jobs:
   android:
