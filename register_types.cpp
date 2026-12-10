@@ -1,5 +1,6 @@
 #include "register_types.h"
 #include "native_chunk_mesher.h"
+#include "native_terrain.h"
 #include "wb_native.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -13,6 +14,7 @@ void initialize_worldblocks_module(ModuleInitializationLevel p_level) {
 	}
 	GDREGISTER_CLASS(WBNative);
 	GDREGISTER_CLASS(NativeChunkMesher);
+	GDREGISTER_CLASS(NativeTerrain);
 }
 
 void uninitialize_worldblocks_module(ModuleInitializationLevel p_level) {
