@@ -237,7 +237,7 @@ int Mesher::raw(int x, int y, int z) const {
 	if (arr.n == 0 || idx >= arr.n) {
 		return 0;
 	}
-	return arr.p[idx];
+	return arr.at(idx);
 }
 
 int Mesher::solid(int x, int y, int z) const {
@@ -277,7 +277,7 @@ bool Mesher::layer_empty(ByteView arr, int64_t lo) {
 		return false;
 	}
 	for (int i = 0; i < 256; i++) {
-		if (arr.p[lo + i] != 0) {
+		if (arr.at(lo + i) != 0) {
 			return false;
 		}
 	}
@@ -361,7 +361,7 @@ void Mesher::compute_light(int top_y, int w_lo, int w_hi) {
 			int64_t bi = base | (z << 4);
 			size_t i = yl + (size_t)(z + 1) * LW + 1;
 			for (int x = 0; x < 16; x++) {
-				int id = (bi < bsz) ? _b.p[bi] : 0;
+				int id = (bi < bsz) ? _b.at(bi) : 0;
 				if (id != 0) {
 					_sol[i] = T.t_sol[id];
 					_op[i] = T.t_op[id];
@@ -450,7 +450,7 @@ int Mesher::sky_start(int xx, int zz, int y_from, int top_y) const {
 		if (y <= top_y) {
 			if (inner) {
 				int64_t bi = ((int64_t)y << 8) | (z << 4) | x;
-				id = bi < bsz ? _b.p[bi] : 0;
+				id = bi < bsz ? _b.at(bi) : 0;
 			} else {
 				id = raw(x, y, z);
 			}
@@ -618,7 +618,8 @@ std::array<Surface, 8> Mesher::faces(int y_lo, int y_hi) {
 	const uint8_t *occ = T.occludes;
 	const uint8_t *surf = T.surface_of;
 	const int top_y = _top;
-	const uint8_t *blocks = _b.p;
+	const ByteView &blocks_v = _b;
+	auto blk = [&](int64_t i) { return blocks_v.at(i); };
 	const int64_t bsz = _b.n;
 	const bool has_px = _px.n > 0, has_nx = _nx.n > 0, has_pz = _pz.n > 0, has_nz = _nz.n > 0;
 	const int last_layer = T.world_height - 1;
@@ -632,7 +633,7 @@ std::array<Surface, 8> Mesher::faces(int y_lo, int y_hi) {
 		for (int z = 0; z < 16; z++) {
 			for (int x = 0; x < 16; x++) {
 				int64_t idx = yo | (z << 4) | x;
-				int id = idx < bsz ? blocks[idx] : 0;
+				int id = idx < bsz ? blk(idx) : 0;
 				if (id == 0) {
 					continue;
 				}
@@ -640,12 +641,12 @@ std::array<Surface, 8> Mesher::faces(int y_lo, int y_hi) {
 					builders[hv].add_cross((float)x, (float)y, (float)z, T.tile_side[id], cell_light(x, y, z));
 					continue;
 				}
-				int n_up = (y < last_layer && idx + 256 < bsz) ? blocks[idx + 256] : 0;
-				int n_dn = y > 0 ? blocks[idx - 256] : 0;
-				int n_px = x < 15 ? blocks[idx + 1] : (has_px && idx - 15 < _px.n ? _px.p[idx - 15] : 0);
-				int n_nx = x > 0 ? blocks[idx - 1] : (has_nx && idx + 15 < _nx.n ? _nx.p[idx + 15] : 0);
-				int n_pz = z < 15 ? blocks[idx + 16] : (has_pz && idx - 240 < _pz.n ? _pz.p[idx - 240] : 0);
-				int n_nz = z > 0 ? blocks[idx - 16] : (has_nz && idx + 240 < _nz.n ? _nz.p[idx + 240] : 0);
+				int n_up = (y < last_layer && idx + 256 < bsz) ? blk(idx + 256) : 0;
+				int n_dn = y > 0 ? blk(idx - 256) : 0;
+				int n_px = x < 15 ? blk(idx + 1) : (has_px && idx - 15 < _px.n ? _px.at(idx - 15) : 0);
+				int n_nx = x > 0 ? blk(idx - 1) : (has_nx && idx + 15 < _nx.n ? _nx.at(idx + 15) : 0);
+				int n_pz = z < 15 ? blk(idx + 16) : (has_pz && idx - 240 < _pz.n ? _pz.at(idx - 240) : 0);
+				int n_nz = z > 0 ? blk(idx - 16) : (has_nz && idx + 240 < _nz.n ? _nz.at(idx + 240) : 0);
 
 				if (id == T.portal || id == T.aether_portal) {
 					bool along_z = (n_pz == id || n_nz == id) && !(n_px == id || n_nx == id);

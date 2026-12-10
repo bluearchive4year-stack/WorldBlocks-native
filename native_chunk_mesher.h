@@ -14,6 +14,7 @@ protected:
 public:
 	// เรียกครั้งเดียวบน main thread ก่อนเริ่มงาน thread (ส่งตาราง Blocks เข้ามา)
 	void setup_tables(const godot::Dictionary &cfg);
+	int block_bytes() const { return 2; } // 2 = id บล็อก 16 บิต (world.gd ใช้เช็กว่า .so ตรงรุ่น)
 
 	godot::Array build(const godot::PackedByteArray &blocks, int max_y, const godot::PackedByteArray &nb_px,
 			const godot::PackedByteArray &nb_nx, const godot::PackedByteArray &nb_pz, const godot::PackedByteArray &nb_nz);

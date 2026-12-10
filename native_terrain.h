@@ -24,6 +24,7 @@ public:
 	// คืน {"blocks": PackedByteArray (ตัดอากาศบนแล้ว), "max_y": int}
 	godot::Dictionary generate(int cx, int cz);
 	int surface_height(int wx, int wz) const;
+	int block_bytes() const { return 2; }
 
 private:
 	std::unique_ptr<wb::Terrain> _t;

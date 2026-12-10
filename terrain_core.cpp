@@ -103,9 +103,9 @@ int Terrain::land_biome(int wx, int wz, int h) const {
 	return PLAINS;
 }
 
-void Terrain::generate(int cx, int cz, std::vector<uint8_t> &out, int &max_y) {
-	uint8_t *blocks = _buf.data();
-	std::memset(blocks, 0, _buf.size());
+void Terrain::generate(int cx, int cz, std::vector<uint16_t> &out, int &max_y) {
+	uint16_t *blocks = _buf.data();
+	std::memset(blocks, 0, _buf.size() * sizeof(uint16_t));
 	int ox = cx * 16;
 	int oz = cz * 16;
 	int heights[CHUNK_AREA];
@@ -130,16 +130,16 @@ void Terrain::generate(int cx, int cz, std::vector<uint8_t> &out, int &max_y) {
 	out.assign(blocks, blocks + n);
 }
 
-void Terrain::add_floor_bedrock(uint8_t *blocks, int ox, int oz) {
+void Terrain::add_floor_bedrock(uint16_t *blocks, int ox, int oz) {
 	int floor_y = C.ow_bottom;
 	for (int lz = 0; lz < 16; lz++) {
 		for (int lx = 0; lx < 16; lx++) {
 			int col = lz * 16 + lx;
-			blocks[((size_t)(floor_y - 1) << 8) | col] = (uint8_t)C.BEDROCK;
-			blocks[((size_t)floor_y << 8) | col] = (uint8_t)C.BEDROCK;
+			blocks[((size_t)(floor_y - 1) << 8) | col] = (uint16_t)C.BEDROCK;
+			blocks[((size_t)floor_y << 8) | col] = (uint16_t)C.BEDROCK;
 			for (int k = 1; k < 5; k++) {
 				if (hash01(ox + lx, floor_y + k, oz + lz) < (double)(5 - k) / 5.5) {
-					blocks[((size_t)(floor_y + k) << 8) | col] = (uint8_t)C.BEDROCK;
+					blocks[((size_t)(floor_y + k) << 8) | col] = (uint16_t)C.BEDROCK;
 				}
 			}
 		}
@@ -152,7 +152,7 @@ int Terrain::slope(const int *heights, int lx, int lz) const {
 	return std::max(dx, dz);
 }
 
-void Terrain::fill_columns(uint8_t *blocks, int ox, int oz, const int *heights) {
+void Terrain::fill_columns(uint16_t *blocks, int ox, int oz, const int *heights) {
 	int sea = C.sea_level;
 	for (int lz = 0; lz < 16; lz++) {
 		for (int lx = 0; lx < 16; lx++) {
@@ -223,7 +223,7 @@ void Terrain::fill_columns(uint8_t *blocks, int ox, int oz, const int *heights) 
 				} else {
 					id = C.STONE;
 				}
-				blocks[((size_t)y << 8) | col] = (uint8_t)id;
+				blocks[((size_t)y << 8) | col] = (uint16_t)id;
 			}
 
 			bool frozen = false;
@@ -232,7 +232,7 @@ void Terrain::fill_columns(uint8_t *blocks, int ox, int oz, const int *heights) 
 				frozen = lb == SNOWY || lb == TAIGA;
 			}
 			for (int y = h + 1; y <= sea; y++) {
-				blocks[((size_t)y << 8) | col] = (uint8_t)((frozen && y == sea) ? C.ICE : C.WATER);
+				blocks[((size_t)y << 8) | col] = (uint16_t)((frozen && y == sea) ? C.ICE : C.WATER);
 			}
 		}
 	}
@@ -247,7 +247,7 @@ double Terrain::cave_field(int x, int y, int z) const {
 	return std::max(f_cheese, f_tunnel);
 }
 
-void Terrain::carve_caves(uint8_t *blocks, int ox, int oz, const int *heights, int max_h) {
+void Terrain::carve_caves(uint16_t *blocks, int ox, int oz, const int *heights, int max_h) {
 	int y0 = C.cave_min_y;
 	int top = std::min(max_h, C.world_height - 1);
 	if (top <= y0) {
@@ -318,7 +318,7 @@ void Terrain::carve_caves(uint8_t *blocks, int ox, int oz, const int *heights, i
 							size_t idx = ((size_t)y << 8) | col;
 							int cur = blocks[idx];
 							if (cur != C.AIR && cur != C.BEDROCK && cur != C.WATER && cur != C.LAVA) {
-								blocks[idx] = (uint8_t)(y <= C.cave_lava_y ? C.LAVA : C.AIR);
+								blocks[idx] = (uint16_t)(y <= C.cave_lava_y ? C.LAVA : C.AIR);
 							}
 						}
 					}
@@ -330,7 +330,7 @@ void Terrain::carve_caves(uint8_t *blocks, int ox, int oz, const int *heights, i
 
 // ---------------------------------------------------------------- ต้นไม้ / พืช
 
-void Terrain::put(uint8_t *blocks, int x, int y, int z, int id, bool only_air) const {
+void Terrain::put(uint16_t *blocks, int x, int y, int z, int id, bool only_air) const {
 	if (x < 0 || x > 15 || z < 0 || z > 15 || y < 0 || y >= C.world_height) {
 		return;
 	}
@@ -338,10 +338,10 @@ void Terrain::put(uint8_t *blocks, int x, int y, int z, int id, bool only_air) c
 	if (only_air && blocks[idx] != C.AIR) {
 		return;
 	}
-	blocks[idx] = (uint8_t)id;
+	blocks[idx] = (uint16_t)id;
 }
 
-void Terrain::disc(uint8_t *blocks, int cx, int y, int cz, int r, int id, bool cut, int wx, int wz) const {
+void Terrain::disc(uint16_t *blocks, int cx, int y, int cz, int r, int id, bool cut, int wx, int wz) const {
 	for (int dz = -r; dz <= r; dz++) {
 		for (int dx = -r; dx <= r; dx++) {
 			if (cut && r >= 2 && std::abs(dx) == r && std::abs(dz) == r && hash01(wx + dx, y, wz + dz) < 0.6) {
@@ -352,7 +352,7 @@ void Terrain::disc(uint8_t *blocks, int cx, int y, int cz, int r, int id, bool c
 	}
 }
 
-void Terrain::tree_oak(uint8_t *blocks, int lx, int h, int lz, int wx, int wz, int log_id, int leaf_id, int th) const {
+void Terrain::tree_oak(uint16_t *blocks, int lx, int h, int lz, int wx, int wz, int log_id, int leaf_id, int th) const {
 	disc(blocks, lx, h + th - 1, lz, 2, leaf_id, true, wx, wz);
 	disc(blocks, lx, h + th, lz, 2, leaf_id, true, wx, wz);
 	disc(blocks, lx, h + th + 1, lz, 1, leaf_id, false, wx, wz);
@@ -374,7 +374,7 @@ int Terrain::forest_leaves(int wx, int wz) const {
 	return r < 0.75 ? C.RED_LEAVES : C.YELLOW_LEAVES;
 }
 
-void Terrain::tree_acacia(uint8_t *blocks, int lx, int h, int lz, int wx, int wz, int th) const {
+void Terrain::tree_acacia(uint16_t *blocks, int lx, int h, int lz, int wx, int wz, int th) const {
 	disc(blocks, lx, h + th, lz, 2, C.ACACIA_LEAVES, true, wx, wz);
 	disc(blocks, lx, h + th + 1, lz, 1, C.ACACIA_LEAVES, false, wx, wz);
 	for (int i = 1; i <= th; i++) {
@@ -382,7 +382,7 @@ void Terrain::tree_acacia(uint8_t *blocks, int lx, int h, int lz, int wx, int wz
 	}
 }
 
-void Terrain::tree_spruce(uint8_t *blocks, int lx, int h, int lz, int th) const {
+void Terrain::tree_spruce(uint16_t *blocks, int lx, int h, int lz, int th) const {
 	for (int k = 0; k < th; k++) {
 		int y = h + th + 1 - k;
 		if (y < h + 3) {
@@ -395,7 +395,7 @@ void Terrain::tree_spruce(uint8_t *blocks, int lx, int h, int lz, int th) const 
 	}
 }
 
-void Terrain::add_trees(uint8_t *blocks, int ox, int oz, const int *heights) {
+void Terrain::add_trees(uint16_t *blocks, int ox, int oz, const int *heights) {
 	int sea = C.sea_level;
 	for (int cz = 0; cz < 4; cz++) {
 		for (int cx = 0; cx < 4; cx++) {
@@ -481,7 +481,7 @@ int Terrain::pick_plant(double r, double grass, double flower) const {
 	return 0;
 }
 
-void Terrain::add_plants(uint8_t *blocks, int ox, int oz, const int *heights) {
+void Terrain::add_plants(uint16_t *blocks, int ox, int oz, const int *heights) {
 	int sea = C.sea_level;
 	for (int lz = 0; lz < 16; lz++) {
 		for (int lx = 0; lx < 16; lx++) {
@@ -535,7 +535,7 @@ void Terrain::add_plants(uint8_t *blocks, int ox, int oz, const int *heights) {
 					break;
 			}
 			if (put_id != 0) {
-				blocks[idx] = (uint8_t)put_id;
+				blocks[idx] = (uint16_t)put_id;
 			}
 		}
 	}

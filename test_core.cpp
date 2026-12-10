@@ -27,10 +27,10 @@ static void setup() {
 	T.world_height = 320; T.heaven_min_y = 100000;
 }
 
-struct Chunk { std::vector<uint8_t> b; };
+struct Chunk { std::vector<uint16_t> b; };
 static Chunk make(int h) { Chunk c; c.b.assign((size_t)h << 8, 0); return c; }
-static void set(Chunk &c, int x, int y, int z, int id) { c.b[((size_t)y << 8) | (z << 4) | x] = (uint8_t)id; }
-static ByteView view(const Chunk &c) { return ByteView{ c.b.data(), (int64_t)c.b.size() }; }
+static void set(Chunk &c, int x, int y, int z, int id) { c.b[((size_t)y << 8) | (z << 4) | x] = (uint16_t)id; }
+static ByteView view(const Chunk &c) { return ByteView{ reinterpret_cast<const uint8_t *>(c.b.data()), (int64_t)c.b.size() }; }
 
 static bool valid(const Surface &s) {
 	size_t n = s.verts.size();
@@ -49,6 +49,23 @@ static bool same(const Surface &a, const Surface &b) {
 
 int main() {
 	setup();
+	// id > 255 (16 บิต): บล็อก 40000 ต้องสร้างหน้า และใช้ตารางของ id นั้น (บังหน้า)
+	{
+		Tables &T = tables();
+		T.occludes[40000] = 1; T.t_sol[40000] = 1; T.t_op[40000] = 1; T.tile_top[40000] = 7; T.tile_side[40000] = 8; T.tile_bottom[40000] = 9;
+		T.colors[40000] = Col{ 0.25f, 0.5f, 0.75f, 1.0f };
+		Chunk c = make(4);
+		set(c, 3, 1, 3, 40000);
+		set(c, 4, 1, 3, 300);
+		T.occludes[300] = 1; T.t_op[300] = 1; T.t_sol[300] = 1; T.tile_top[300] = 1; T.tile_side[300] = 1; T.tile_bottom[300] = 1;
+		T.colors[300] = Col{ 1, 1, 1, 1 };
+		Mesher m; m.prepare(view(c), 3, ByteView{}, ByteView{}, ByteView{}, ByteView{}, 0, 1 << 30);
+		auto f = m.faces(0, 3);
+		size_t tris = 0;
+		for (auto &sf : f) { CHECK(valid(sf), "id16: surface valid"); tris += sf.indices.size() / 3; }
+		// 2 บล็อกติดกัน: 6+6 หน้า - 2 หน้าที่ติดกัน = 10 หน้า = 20 สามเหลี่ยม
+		CHECK(tris == 20, "id16: จำนวนหน้า");
+	}
 	// 1) พื้นเรียบ 10 ชั้น + เพื่อนบ้านเหมือนกัน → เห็นเฉพาะหน้าบน 256 หน้า
 	{
 		Chunk c = make(40);

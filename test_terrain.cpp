@@ -37,7 +37,7 @@ int main() {
 	std::set<int> ids;
 	int land_biomes[9] = {};
 	for (int cx = 20; cx < 110; cx += 11) for (int cz = 20; cz < 110; cz += 13) {
-		std::vector<uint8_t> a, b; int ma, mb;
+		std::vector<uint16_t> a, b; int ma, mb;
 		t.generate(cx, cz, a, ma);
 		t2.generate(cx, cz, b, mb);
 		CHECK(a == b && ma == mb, "chunk deterministic");
@@ -45,9 +45,9 @@ int main() {
 		for (int i = 0; i < 256; i++) {
 			CHECK(a[((size_t)(cfg.ow_bottom - 1) << 8) | i] == cfg.BEDROCK, "bedrock under");
 			CHECK(a[((size_t)cfg.ow_bottom << 8) | i] == cfg.BEDROCK, "bedrock floor");
-			CHECK(a[((size_t)(cfg.sea_level + 1 < (int)(a.size() >> 8) ? cfg.sea_level + 1 : 0) << 8) | i] != 255, "ok");
+			CHECK(a[((size_t)(cfg.sea_level + 1 < (int)(a.size() >> 8) ? cfg.sea_level + 1 : 0) << 8) | i] != 65535, "ok");
 		}
-		for (uint8_t v : a) ids.insert(v);
+		for (uint16_t v : a) ids.insert(v);
 		land_biomes[t.land_biome(cx * 16, cz * 16, cfg.sea_level + 5)]++;
 		// ใต้ y=128 (ก้นโลกถึงนรก) ต้องว่างยกเว้นหินแข็งชั้นล่าง
 		for (int y = 0; y < cfg.ow_bottom - 1; y++) for (int i = 0; i < 256; i++) CHECK(a[((size_t)y << 8) | i] == 0, "below floor is air");
@@ -64,7 +64,7 @@ int main() {
 
 	// ความเร็ว (เครื่องนี้ ไม่ใช่มือถือ)
 	auto t0 = std::chrono::steady_clock::now();
-	std::vector<uint8_t> out; int my;
+	std::vector<uint16_t> out; int my;
 	for (int i = 0; i < 200; i++) t.generate(40 + i % 20, 40 + i / 20, out, my);
 	double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 200.0;
 	printf("generate: %.2f ms/chunk (เครื่องนี้)\n", ms);

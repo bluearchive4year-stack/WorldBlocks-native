@@ -15,6 +15,7 @@ void NativeTerrain::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("setup", "seed", "cfg"), &NativeTerrain::setup);
 	ClassDB::bind_method(D_METHOD("generate", "cx", "cz"), &NativeTerrain::generate);
 	ClassDB::bind_method(D_METHOD("surface_height", "wx", "wz"), &NativeTerrain::surface_height);
+	ClassDB::bind_method(D_METHOD("block_bytes"), &NativeTerrain::block_bytes);
 }
 
 static int geti(const Dictionary &d, const char *key, int fallback) {
@@ -77,12 +78,12 @@ Dictionary NativeTerrain::generate(int cx, int cz) {
 	if (!_t) {
 		return out;
 	}
-	std::vector<uint8_t> buf;
+	std::vector<uint16_t> buf;
 	int max_y = 0;
 	_t->generate(cx, cz, buf, max_y);
 	PackedByteArray arr;
-	arr.resize((int64_t)buf.size());
-	std::memcpy(arr.ptrw(), buf.data(), buf.size());
+	arr.resize((int64_t)buf.size() * 2); // 2 ไบต์/บล็อก
+	std::memcpy(arr.ptrw(), buf.data(), buf.size() * 2);
 	out["blocks"] = arr;
 	out["max_y"] = max_y;
 	return out;

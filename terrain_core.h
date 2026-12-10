@@ -34,26 +34,26 @@ public:
 	int surface_height(int wx, int wz) const;
 	int land_biome(int wx, int wz, int h) const;
 	// out = ข้อมูล chunk ที่ตัดอากาศส่วนบนแล้ว (index = (y<<8)|(z<<4)|x), max_y = ค่าเหมือน ChunkData.max_y
-	void generate(int cx, int cz, std::vector<uint8_t> &out, int &max_y);
+	void generate(int cx, int cz, std::vector<uint16_t> &out, int &max_y);
 
 private:
 	TerrainCfg C;
 	int32_t _seed;
 	std::unique_ptr<Noise> continent, erosion, detail, cheese, tunnel_a, tunnel_b, entrance, river, biome_temp, humid, autumn;
-	std::vector<uint8_t> _buf;
+	std::vector<uint16_t> _buf;
 
-	void fill_columns(uint8_t *blocks, int ox, int oz, const int *heights);
-	void add_floor_bedrock(uint8_t *blocks, int ox, int oz);
-	void carve_caves(uint8_t *blocks, int ox, int oz, const int *heights, int max_h);
-	void add_trees(uint8_t *blocks, int ox, int oz, const int *heights);
-	void add_plants(uint8_t *blocks, int ox, int oz, const int *heights);
+	void fill_columns(uint16_t *blocks, int ox, int oz, const int *heights);
+	void add_floor_bedrock(uint16_t *blocks, int ox, int oz);
+	void carve_caves(uint16_t *blocks, int ox, int oz, const int *heights, int max_h);
+	void add_trees(uint16_t *blocks, int ox, int oz, const int *heights);
+	void add_plants(uint16_t *blocks, int ox, int oz, const int *heights);
 	int slope(const int *heights, int lx, int lz) const;
 	double cave_field(int x, int y, int z) const;
-	void put(uint8_t *blocks, int x, int y, int z, int id, bool only_air = true) const;
-	void disc(uint8_t *blocks, int cx, int y, int cz, int r, int id, bool cut, int wx, int wz) const;
-	void tree_oak(uint8_t *blocks, int lx, int h, int lz, int wx, int wz, int log_id, int leaf_id, int th) const;
-	void tree_acacia(uint8_t *blocks, int lx, int h, int lz, int wx, int wz, int th) const;
-	void tree_spruce(uint8_t *blocks, int lx, int h, int lz, int th) const;
+	void put(uint16_t *blocks, int x, int y, int z, int id, bool only_air = true) const;
+	void disc(uint16_t *blocks, int cx, int y, int cz, int r, int id, bool cut, int wx, int wz) const;
+	void tree_oak(uint16_t *blocks, int lx, int h, int lz, int wx, int wz, int log_id, int leaf_id, int th) const;
+	void tree_acacia(uint16_t *blocks, int lx, int h, int lz, int wx, int wz, int th) const;
+	void tree_spruce(uint16_t *blocks, int lx, int h, int lz, int th) const;
 	int forest_leaves(int wx, int wz) const;
 	int pick_plant(double r, double grass, double flower) const;
 };

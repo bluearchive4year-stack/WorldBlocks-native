@@ -2,6 +2,7 @@
 // พอร์ตจาก scripts/world/chunk_mesher.gd — C++ ล้วน ไม่พึ่ง Godot (ทดสอบแยกได้)
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace wb {
@@ -24,17 +25,20 @@ struct Surface {
 	void add_pane(float x, float y, float z, Col col, bool along_z);
 };
 
+// id บล็อกสูงสุด 16 บิต (ตารางทั้งหมดกว้างเท่านี้ id ที่ไม่ได้ตั้งค่า = 0)
+constexpr int MAX_ID = 65536;
+
 struct Tables {
-	uint8_t occludes[256] = {};
-	uint8_t surface_of[256] = {};
-	uint8_t t_sol[256] = {};
-	uint8_t t_op[256] = {};
-	uint8_t t_dmp[256] = {};
-	uint8_t t_emit[256] = {};
-	int32_t tile_top[256] = {};
-	int32_t tile_side[256] = {};
-	int32_t tile_bottom[256] = {};
-	Col colors[256] = {};
+	uint8_t occludes[MAX_ID] = {};
+	uint8_t surface_of[MAX_ID] = {};
+	uint8_t t_sol[MAX_ID] = {};
+	uint8_t t_op[MAX_ID] = {};
+	uint8_t t_dmp[MAX_ID] = {};
+	uint8_t t_emit[MAX_ID] = {};
+	int32_t tile_top[MAX_ID] = {};
+	int32_t tile_side[MAX_ID] = {};
+	int32_t tile_bottom[MAX_ID] = {};
+	Col colors[MAX_ID] = {};
 	int world_height = 960;
 	int heaven_min_y = 512;
 	int atlas_cols = 16;
@@ -48,9 +52,15 @@ struct Tables {
 
 Tables &tables();
 
+// มุมมองอาเรย์บล็อก 16 บิต (little-endian, 2 ไบต์/บล็อก) n = จำนวนบล็อก (ไม่ใช่ไบต์)
 struct ByteView {
 	const uint8_t *p = nullptr;
 	int64_t n = 0;
+	inline int at(int64_t i) const {
+		uint16_t v;
+		std::memcpy(&v, p + i * 2, 2);
+		return v;
+	}
 };
 
 class Mesher {

@@ -20,6 +20,7 @@ static_assert(sizeof(Color) == sizeof(wb::Col), "Color layout");
 
 void NativeChunkMesher::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("setup_tables", "cfg"), &NativeChunkMesher::setup_tables);
+	ClassDB::bind_method(D_METHOD("block_bytes"), &NativeChunkMesher::block_bytes);
 	ClassDB::bind_method(D_METHOD("build", "blocks", "max_y", "nb_px", "nb_nx", "nb_pz", "nb_nz"), &NativeChunkMesher::build);
 	ClassDB::bind_method(D_METHOD("build_slabs", "blocks", "max_y", "nb_px", "nb_nx", "nb_pz", "nb_nz"), &NativeChunkMesher::build_slabs);
 	ClassDB::bind_method(D_METHOD("rebuild_slabs", "blocks", "max_y", "nb_px", "nb_nx", "nb_pz", "nb_nz", "cache", "y_lo", "y_hi"), &NativeChunkMesher::rebuild_slabs);
@@ -28,7 +29,7 @@ void NativeChunkMesher::_bind_methods() {
 
 static void fill_u8(uint8_t *dst, const Variant &v) {
 	PackedByteArray a = v;
-	int n = (int)std::min<int64_t>(a.size(), 255);
+	int n = (int)std::min<int64_t>(a.size(), wb::MAX_ID);
 	for (int i = 0; i < n; i++) {
 		dst[i] = a[i];
 	}
@@ -36,7 +37,7 @@ static void fill_u8(uint8_t *dst, const Variant &v) {
 
 static void fill_i32(int32_t *dst, const Variant &v) {
 	PackedInt32Array a = v;
-	int n = (int)std::min<int64_t>(a.size(), 255);
+	int n = (int)std::min<int64_t>(a.size(), wb::MAX_ID);
 	for (int i = 0; i < n; i++) {
 		dst[i] = a[i];
 	}
@@ -54,7 +55,7 @@ void NativeChunkMesher::setup_tables(const Dictionary &cfg) {
 	fill_i32(T.tile_side, cfg["tile_side"]);
 	fill_i32(T.tile_bottom, cfg["tile_bottom"]);
 	PackedColorArray cols = cfg["colors"];
-	int n = (int)std::min<int64_t>(cols.size(), 255);
+	int n = (int)std::min<int64_t>(cols.size(), wb::MAX_ID);
 	for (int i = 0; i < n; i++) {
 		Color c = cols[i];
 		T.colors[i] = wb::Col{ c.r, c.g, c.b, c.a };
@@ -71,7 +72,7 @@ void NativeChunkMesher::setup_tables(const Dictionary &cfg) {
 }
 
 static wb::ByteView view_of(const PackedByteArray &a) {
-	return wb::ByteView{ a.ptr(), (int64_t)a.size() };
+	return wb::ByteView{ a.ptr(), (int64_t)(a.size() / 2) }; // 2 ไบต์/บล็อก
 }
 
 static Array to_arrays(const wb::Surface &s) {
